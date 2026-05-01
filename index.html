@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Select Training Module</title>
+  <style>
+    body { font-family: Arial; background: #f4f4f4; padding: 30px; }
+    .container { max-width: 500px; background: white; margin: auto; padding: 30px; border-radius: 10px; }
+    select, button { width: 100%; padding: 10px; margin: 10px 0; }
+    .btn { background: #007bff; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 5px; }
+    .btn:hover { background: #0056b3; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Select Training Module</h2>
+    <select id="moduleSelect" required>
+      <option value="">-- Choose a Module --</option>
+      <option value="Module 1">Module 1 - Work over Well Control(Simulaator based IADC accredited course)</option>
+      <option value="Module 2">Module 2 - Well Stimulation Techniques</option>
+      <option value="Module 3">Module 3 - Oil and Gas Processing - Onshore/Offshore</option>
+      <option value="Module 4">Module 4 - Field Challenges in Corrosion and Scaling & mitigation methods</option>
+      <option value="Module 5">Module 5 - Operational Aspects of SRPs-Design Failures & Troubleshooting</option>
+      <option value="Module 6">Module 6 - Gas Lift Systems – Design & Optimization</option>
+      <option value="Module 7">Module 7 - Artificial Lift Systems</option>
+      <option value="Module 8">Module 8 - Flow Assurance & Operability in Oil & Gas Field</option>
+    </select>
+    <button class="btn" onclick="goToQueryPage()">Next</button>
+  </div>
+
+  <script>
+    function goToQueryPage() {
+      const selected = document.getElementById("moduleSelect").options[document.getElementById("moduleSelect").selectedIndex].text;
+
+      if (!selected) return alert("Please select a module");
+      localStorage.setItem("selectedModule", selected);
+      window.location.href = "page2.html";
+    }
+  </script>
+</body>
+</html>

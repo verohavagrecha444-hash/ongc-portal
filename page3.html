@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HOD Query Management Panel (Secure)</title>
+  <style>
+    body { font-family: Arial; background: #f4f4f4; padding: 30px; }
+    .container { max-width: 900px; background: white; margin: auto; padding: 30px; border-radius: 10px; }
+    input, textarea, select, button { width: 100%; padding: 10px; margin: 10px 0; }
+    .btn { background: #28a745; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; width: auto; }
+    .btn-danger { background: #dc3545; padding: 5px 10px; margin-left: 10px; }
+    .btn-logout { background: #6c757d; margin-left: 10px; }
+    .btn:hover { opacity: 0.9; }
+    .query-block { background: #eee; padding: 15px; margin-top: 15px; border-radius: 5px; }
+    .reply-block { background: #d4edda; padding: 10px; margin-top: 10px; border-left: 4px solid green; }
+    .status { font-weight: bold; }
+  </style>
+
+  <!-- Firebase SDKs (Compat Version) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDv4mJqcf1Pshi9c0-8k_1SbNxJAgZw0",
+      authDomain: "ongc-3c7bc.firebaseapp.com",
+      projectId: "ongc-3c7bc",
+      storageBucket: "ongc-3c7bc.appspot.com",
+      messagingSenderId: "4928068391",
+      appId: "1:4928068391:web:e4b427b093df82f85e8eca",
+      measurementId: "G-8V98FK4844"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+  </script>
+</head>
+<body>
+  <div class="container" id="loginContainer">
+    <h2>HOD Login</h2>
+    <input type="text" id="email" placeholder="Enter HOD Email">
+    <input type="password" id="password" placeholder="Enter Password">
+    <button class="btn" onclick="login()">Login</button>
+  </div>
+
+  <div class="container" id="portalContainer" style="display:none">
+    <h2>Welcome, <span id="loggedHOD"></span>
+      <button class="btn btn-logout" onclick="logout()">Logout</button>
+    </h2>
+    <h3>Your Module Queries</h3>
+    <div id="queryList"></div>
+  </div>
+
+  <script>
+    const hodAccounts = {
+      "usha_pakala@ongc.co.in": { password: "manage123", module: "Module 1" },
+      "usha_pakala@ongc.co.in": { password: "drilling123", module: "Module 2" },
+      "krishnab_harish@ongc.co.in": { password: "production123", module: "Module 3" },
+      "kekre_m@ongc.co.in": { password: "geo123", module: "Module 4" },
+      "kj_dnarayan@ongc.co.in": { password: "reservoir123", module: "Module 5" },
+      "hod_module6@ongc.co.in": { password: "instrument123", module: "Module 6" },
+      "hod_module7@ongc.co.in": { password: "pipeline123", module: "Module 7" },
+      "rao_bp@ongc.co.in": { password: "manage123", module: "Module 8" }
+    };
+
+    let currentModule = "";
+    let currentUser = "";
+
+    function login() {
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const pass = document.getElementById("password").value.trim();
+
+      if (hodAccounts[email] && hodAccounts[email].password === pass) {
+        currentModule = hodAccounts[email].module;
+        currentUser = email;
+        document.getElementById("loginContainer").style.display = "none";
+        document.getElementById("portalContainer").style.display = "block";
+        document.getElementById("loggedHOD").innerText = email + " (" + currentModule + ")";
+        renderQueries();
+      } else {
+        alert("Invalid email or password.");
+      }
+    }
+
+    function logout() {
+      currentModule = "";
+      currentUser = "";
+      document.getElementById("loginContainer").style.display = "block";
+      document.getElementById("portalContainer").style.display = "none";
+      document.getElementById("email").value = "";
+      document.getElementById("password").value = "";
+    }
+
+    function renderQueries() {
+      db.collection("queries").get().then(snapshot => {
+        const list = document.getElementById("queryList");
+        list.innerHTML = "";
+        snapshot.docs.forEach(doc => {
+          const q = doc.data();
+          const id = doc.id;
+
+          // ✅ Fix: Partial match for module
+          if (q.module && q.module.startsWith(currentModule)) {
+            const item = document.createElement("div");
+            item.className = "query-block";
+            item.innerHTML = `
+              <strong>${q.user}</strong> (${q.email})<br>
+              <strong>Module:</strong> ${q.module}<br>
+              <strong>Query:</strong> ${q.query}<br>
+              <span class='status'>Status: ${q.reply ? 'Answered' : 'Pending'}</span>
+              ${q.reply ? `<div class='reply-block'>Reply: ${q.reply}</div>` : replyForm(id)}
+            `;
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.textContent = "Delete";
+            deleteBtn.className = "btn btn-danger";
+            deleteBtn.onclick = function () {
+              if (confirm("Are you sure you want to delete this query?")) {
+                db.collection("queries").doc(id).delete().then(() => renderQueries());
+              }
+            };
+
+            item.appendChild(deleteBtn);
+            list.appendChild(item);
+          }
+        });
+      });
+    }
+
+    function replyForm(id) {
+      return `
+        <textarea placeholder='Write reply here...' id='reply-${id}'></textarea>
+        <button class='btn' onclick='submitReply("${id}")'>Send Reply</button>
+      `;
+    }
+
+    function submitReply(id) {
+      const replyText = document.getElementById(`reply-${id}`).value.trim();
+      if (!replyText) return alert("Please enter a reply");
+      db.collection("queries").doc(id).update({ reply: replyText }).then(() => renderQueries());
+    }
+  </script>
+</body>
+</html>

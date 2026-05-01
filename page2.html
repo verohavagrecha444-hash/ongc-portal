@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Query Submission</title>
+  <style>
+    body { font-family: Arial; background: #f4f4f4; padding: 30px; }
+    .container { max-width: 700px; margin: auto; background: white; padding: 30px; border-radius: 10px; }
+    input, textarea { width: 100%; padding: 10px; margin: 10px 0; }
+    .btn { background: #007bff; color: white; padding: 10px; border: none; cursor: pointer; border-radius: 5px; }
+    .btn:hover { background: #0056b3; }
+    .query-block { background: #eee; padding: 15px; margin-top: 15px; border-radius: 5px; }
+    .reply-block { background: #d4edda; padding: 10px; margin-top: 10px; border-left: 4px solid green; }
+    .status { font-weight: bold; }
+  </style>
+
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h2>Submit Your Query</h2>
+    <form id="queryForm">
+      <input type="text" id="userName" placeholder="Your Name" required>
+      <input type="email" id="userEmail" placeholder="Your Email" required>
+      <input type="text" id="moduleInput" placeholder="Module" readonly required>
+      <textarea id="userQuery" placeholder="Type your query..." required></textarea>
+      <button type="submit" class="btn">Submit Query</button>
+    </form>
+    <div id="status"></div>
+
+    <h3>All Queries in This Module</h3>
+    <div id="allQueries"></div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDv4mJqcf1Pshi9c0-8k_1SbNxJAgZw0",
+      authDomain: "ongc-3c7bc.firebaseapp.com",
+      projectId: "ongc-3c7bc",
+      storageBucket: "ongc-3c7bc.appspot.com",
+      messagingSenderId: "4928068391",
+      appId: "1:4928068391:web:e4b427b093df82f85e8eca",
+      measurementId: "G-8V98FK4844"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    document.addEventListener("DOMContentLoaded", function () {
+      const selectedModule = localStorage.getItem("selectedModule");
+      if (selectedModule) {
+        document.getElementById("moduleInput").value = selectedModule;
+        fetchAllQueries(selectedModule);
+      } else {
+        alert("Module not selected. Please go back to Page 1.");
+        document.getElementById("queryForm").style.display = "none";
+      }
+    });
+
+    document.getElementById("queryForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const user = document.getElementById("userName").value.trim();
+      const email = document.getElementById("userEmail").value.trim();
+      const module = document.getElementById("moduleInput").value;
+      const query = document.getElementById("userQuery").value.trim();
+
+      if (!user || !email || !module || !query) {
+        alert("Please fill in all fields.");
+        return;
+      }
+
+      db.collection("queries")
+        .where("email", "==", email)
+        .where("query", "==", query)
+        .get()
+        .then(snapshot => {
+          if (!snapshot.empty) {
+            document.getElementById("status").innerText = "Query already exists.";
+          } else {
+            db.collection("queries").add({
+              user,
+              email,
+              module,
+              query,
+              reply: ""
+            }).then(() => {
+              document.getElementById("status").innerText = "Query submitted successfully.";
+              document.getElementById("queryForm").reset();
+              document.getElementById("moduleInput").value = module;
+              fetchAllQueries(module);
+            }).catch(err => {
+              console.error("Error submitting query: ", err);
+              document.getElementById("status").innerText = "Failed to submit query.";
+            });
+          }
+        });
+    });
+
+    function fetchAllQueries(module) {
+      db.collection("queries").where("module", "==", module).get().then(snapshot => {
+        const container = document.getElementById("allQueries");
+        container.innerHTML = "";
+        if (snapshot.empty) {
+          container.innerHTML = "<p>No queries found for this module.</p>";
+        } else {
+          snapshot.docs.forEach(doc => {
+            const data = doc.data();
+            const div = document.createElement("div");
+            div.className = "query-block";
+            div.innerHTML = `
+              <strong>${data.user}</strong> (${data.email})<br>
+              <strong>Query:</strong> ${data.query}<br>
+              <span class='status'>Status: ${data.reply ? 'Answered' : 'Pending'}</span>
+              ${data.reply ? `<div class='reply-block'>Reply: ${data.reply}</div>` : ''}
+            `;
+            container.appendChild(div);
+          });
+        }
+      });
+    }
+  </script>
+</body>
+</html>
